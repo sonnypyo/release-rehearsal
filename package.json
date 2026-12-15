@@ -19,6 +19,7 @@
     "lib",
     "examples",
     "README.ko.md",
+    "CONTRIBUTING.md",
     "action.yml"
   ]
 }

@@ -33,7 +33,7 @@ Review [the example plan](examples/caniglass.json) before running it. Use a disp
 node cli.js check sonnypyo/caniglass --version 2.0.0 --trusted-plan examples/caniglass.json --format json
 ```
 
-The example checks that both the [Can I Glass?](https://github.com/sonnypyo/caniglass) CLI and Python API return three exact matches for a display plus microphone request. See the [recorded result](docs/report.json). The web report includes two explicitly simulated failures and can check a local download entirely in your browser.
+The example checks that both the [Can I Glass?](https://github.com/sonnypyo/caniglass) CLI and Python API return three exact matches for a display plus microphone request. See the [recorded result](https://github.com/sonnypyo/release-rehearsal/blob/main/docs/report.json). The web report includes two explicitly simulated failures and can check a local download entirely in your browser.
 
 For your project, pin `repo`, `tag` and an independently verified `sha256` for every probe. Set `runtime` to `npm` (a .tgz) or `python` (a compatible .whl). Supply `argv` as an executable and arguments. Each command runs in /tmp inside a fresh container and must exit zero within 30 seconds. Use `./node_modules/.bin/your-tool` or `python -c` with your assertion. A plan can have up to eight probes.
 
@@ -55,7 +55,7 @@ jobs:
           version: '2.0.0'
 ```
 
-For install checks, check out your own reviewed plan with persisted credentials disabled, pin this action to a reviewed commit and set the optional `trusted-plan` input to the local path. See [our CI](.github/workflows/test.yml). Use trusted branches and runners. The action blocks execution on pull request events.
+For install checks, check out your own reviewed plan with persisted credentials disabled, pin this action to a reviewed commit and set the optional `trusted-plan` input to the local path. See [our CI](https://github.com/sonnypyo/release-rehearsal/blob/main/.github/workflows/test.yml). Use trusted branches and runners. The action blocks execution on pull request events.
 
 ## Trust boundary and limits
 

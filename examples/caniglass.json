@@ -1,0 +1,26 @@
+{
+  "repo": "sonnypyo/caniglass",
+  "tag": "v2.0.0",
+  "probes": [
+    {
+      "runtime": "npm",
+      "asset": "caniglass-2.0.0.tgz",
+      "sha256": "93b26d3c2d969b278aa57c4456599a30b16d654b28e7914b0a71ddffcb709270",
+      "argv": [
+        "node",
+        "-e",
+        "const out = require('node:child_process').execFileSync('./node_modules/.bin/caniglass', ['recommend','--display','--microphone','--json']); require('node:assert/strict').equal(JSON.parse(out).exact, 3)"
+      ]
+    },
+    {
+      "runtime": "python",
+      "asset": "caniglass-2.0.0-py3-none-any.whl",
+      "sha256": "b0740bd3e3ed7f9072fc05cea1f06295d72fdc1a44f66a5e86cff9a3541baedd",
+      "argv": [
+        "python",
+        "-c",
+        "import caniglass; assert caniglass.recommend_devices(['display_draw','microphone'])['exact'] == 3"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+name: Test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm pack --dry-run
+      - uses: ./
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          repository: sonnypyo/caniglass
+          version: 2.0.0
+          trusted-plan: examples/caniglass.json

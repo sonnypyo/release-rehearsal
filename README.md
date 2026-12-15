@@ -1,0 +1,68 @@
+# Release Rehearsal
+
+Test the installation path that a visitor to your public GitHub release actually takes. Download every asset anonymously, verify the bytes, then optionally install a Node tarball or Python wheel and check its first result.
+
+[Interactive report](https://sonnypyo.github.io/release-rehearsal/) · [한국어](README.ko.md) · [Download](https://github.com/sonnypyo/release-rehearsal/releases/tag/v0.1.0) · [Contribute](CONTRIBUTING.md)
+
+[![Recorded Can I Glass installation report](https://raw.githubusercontent.com/sonnypyo/release-rehearsal/v0.1.0/docs/preview.png)](https://sonnypyo.github.io/release-rehearsal/)
+
+## Check a release
+
+Use Node.js 22 or newer. The CLI has no runtime dependencies and uses no GitHub token.
+
+```sh
+git clone --depth 1 --branch v0.1.0 https://github.com/sonnypyo/release-rehearsal.git
+cd release-rehearsal
+node cli.js check sonnypyo/caniglass --version 2.0.0
+```
+
+Or install directly from the public tarball in an empty project.
+
+```sh
+npm install --ignore-scripts https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.0/release-rehearsal-0.1.0.tgz
+npx --no-install release-rehearsal check sonnypyo/caniglass --version 2.0.0 --format markdown
+```
+
+Use `--format json` for automation. Exit codes are 0 for success, 1 for a failed check and 2 for invalid invocation or setup. The default command only reads metadata and downloads. It never starts Docker or runs downloaded code.
+
+### Test the first run
+
+Review [the example plan](examples/caniglass.json) before running it. Use a disposable Linux Docker environment with access to the temporary directory. Docker Desktop with Linux containers also works.
+
+```sh
+node cli.js check sonnypyo/caniglass --version 2.0.0 --trusted-plan examples/caniglass.json --format json
+```
+
+The example checks that both the [Can I Glass?](https://github.com/sonnypyo/caniglass) CLI and Python API return three exact matches for a display plus microphone request. See the [recorded result](docs/report.json). The web report includes two explicitly simulated failures and can check a local download entirely in your browser.
+
+For your project, pin `repo`, `tag` and an independently verified `sha256` for every probe. Set `runtime` to `npm` (a .tgz) or `python` (a compatible .whl). Supply `argv` as an executable and arguments. Each command runs in /tmp inside a fresh container and must exit zero within 30 seconds. Use `./node_modules/.bin/your-tool` or `python -c` with your assertion. A plan can have up to eight probes.
+
+### GitHub Actions
+
+```yaml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: sonnypyo/release-rehearsal@v0.1.0
+        with:
+          repository: sonnypyo/caniglass
+          version: '2.0.0'
+```
+
+For install checks, check out your own reviewed plan with persisted credentials disabled, pin this action to a reviewed commit and set the optional `trusted-plan` input to the local path. See [our CI](.github/workflows/test.yml). Use trusted branches and runners. The action blocks execution on pull request events.
+
+## Trust boundary and limits
+
+- Only public GitHub releases with tags like `v2.0.0`. The checker accepts 1–100 simple ASCII asset names, at most 128 MiB per file and 512 MiB total. GitHub's anonymous request limits apply.
+- Assets need a GNU-style `SHA256SUMS` line or GitHub SHA-256 digest. When both exist, both must match. These checks detect inconsistent bytes. Authenticity requires an independent trust source.
+- Only pass a plan you wrote or audited. Containers use pinned images, non-root users, a read-only system, resource limits and a disposable volume. The installer sees one read-only package. npm may fetch dependencies from the public registry with lifecycle scripts disabled. Transitive dependencies may change. Python uses no index and installs no dependencies.
+- Both first runs have networking disabled. No host credentials are passed by the tool. Container isolation has limits. Keep Docker and host proxy configuration free of secrets. Do not execute untrusted pull requests or package code.
+- Output from commands stays out of the published report. To debug, reproduce the indicated install or first-run stage on an isolated host.
+
+[MIT](LICENSE) · Also building [XR Session Lab](https://github.com/sonnypyo/xr-session-lab)

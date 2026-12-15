@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { check, coordinates, parseSums } from '../lib/release.js';
+
+const repo = 'example/tool';
+const sum = createHash('sha256').update('abc').digest('hex');
+const probe = { runtime: 'npm', asset: 'app.tgz', sha256: sum, argv: ['node', 'index.js'] };
+const plan = { repo, tag: 'v1', probes: [probe] };
+
+function fake({ body = 'abc', sums = sum + '  app.tgz', assets = [], digest } = {}) {
+  return async (url) => {
+    const files = [{ name: 'app.tgz', size: 3, digest }, ...assets];
+    if (sums) files.push({ name: 'SHA256SUMS', size: sums.length });
+    if (url === 'https://api.github.com/repos/example/tool/releases/tags/v1') {
+      return Buffer.from(JSON.stringify({ tag_name: 'v1', assets: files }));
+    }
+    assert.ok(url.startsWith('https://github.com/example/tool/releases/download/v1/'));
+    return Buffer.from(url.endsWith('SHA256SUMS') ? sums : body);
+  };
+}
+test('default check never invokes a command', async () => {
+  const report = await check(repo, '1', undefined, { get: fake(), execute: assert.fail });
+  assert.equal(report.ok, true);
+  assert.equal(report.files[0].sha256, sum);
+  assert.deepEqual(report.runs, []);
+});
+test('accept GitHub digest when a manifest is absent', async () => {
+  const report = await check(repo, 'v1', null, { get: fake({ sums: '', digest: 'sha256:' + sum }) });
+  assert.equal(report.files[0].source, 'GitHub');
+});
+test('stage only pinned data and clean it up', async () => {
+  let dir;
+  const result = await check(repo, 'v1', plan, {
+    get: fake(),
+    execute: async (p, path) => {
+      dir = path;
+      assert.equal(await readFile(path + '/' + p.asset, 'utf8'), 'abc');
+    },
+  });
+  assert.equal(result.runs.length, 1);
+  await assert.rejects(stat(dir), { code: 'ENOENT' });
+});
+for (const [reason, options, match] of [
+  ['corruption', { body: 'bad' }, /mismatch/],
+  ['truncation', { body: 'ab' }, /Truncated/],
+  ['no digest', { sums: '' }, /Missing SHA/],
+  ['conflicting sources', { digest: 'sha256:' + '0'.repeat(64) }, /mismatch/],
+  ['partial release', { sums: sum + '  missing.jar' }, /Missing release/],
+  ['path traversal', { assets: [{ name: '../file', size: 3 }] }, /Unsupported/],
+  ['case collision', { assets: [{ name: 'APP.tgz', size: 3 }] }, /duplicate/],
+  ['size cap', { assets: [{ name: 'big', size: 2 ** 30 }] }, /size/],
+]) {
+  test('fail closed on ' + reason, async () => {
+    let calls = 0;
+    const r = await check(repo, '1', plan, { get: fake(options), execute: () => calls++ });
+    assert.match(r.error, match);
+    assert.equal(calls, 0);
+  });
+}
+test('validate all pins before execution', async () => {
+  const bad = { ...plan, probes: [probe, { ...probe, sha256: '0'.repeat(64) }] };
+  let called = false;
+  const r = await check(repo, '1', bad, {
+    get: fake(),
+    execute: () => {
+      called = true;
+    },
+  });
+  assert.match(r.error, /digest/);
+  assert.equal(called, false);
+});
+test('refuse unbound or malformed configuration', async () => {
+  for (const p of [
+    { ...plan, repo: 'a/b' },
+    { ...plan, tag: 'v2' },
+    { ...plan, probes: [] },
+    { ...plan, probes: [{ ...probe, argv: ['--privileged'] }] },
+  ]) {
+    const r = await check(repo, '1', p, { get: fake(), execute: assert.fail });
+    assert.equal(r.ok, false);
+  }
+  assert.throws(() => coordinates('../bad', '1'));
+  assert.throws(() => coordinates('org/app', 'v1/redirect'));
+  assert.throws(() => parseSums(sum + '  a\n' + sum + ' *a'));
+});
+test('CLI emits machine-readable download failure and nonzero exit', () => {
+  assert.throws(
+    () =>
+      execFileSync(
+        process.execPath,
+        [
+          'cli.js',
+          'check',
+          repo,
+          '--version',
+          '1',
+          '--format',
+          'json',
+          '--trusted-plan',
+          'examples/caniglass.json',
+        ],
+        { stdio: 'pipe' },
+      ),
+    (e) => e.status === 1 && JSON.parse(e.stdout).ok === false,
+  );
+});

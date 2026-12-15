@@ -1,0 +1,33 @@
+name: Release Rehearsal
+description: Verify public release assets and optionally run digest-pinned installation probes
+inputs:
+  repository:
+    required: true
+    description: Public owner/repository
+  version:
+    required: true
+    description: Numeric version with optional v prefix
+  trusted-plan:
+    required: false
+    description: Reviewed local JSON file. Only use for trusted branches on disposable Linux hosts.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        REPO: ${{ inputs.repository }}
+        VERSION: ${{ inputs.version }}
+        PLAN: ${{ inputs.trusted-plan }}
+        EVENT: ${{ github.event_name }}
+      run: |
+        set -euo pipefail
+        extra=()
+        if [[ -n "$PLAN" ]]; then
+          case "$EVENT" in
+            push|workflow_dispatch|release|schedule) ;;
+            *) echo "Execution disabled for this event"; exit 2 ;;
+          esac
+          extra=(--trusted-plan "$PLAN")
+        fi
+        node "$GITHUB_ACTION_PATH/cli.js" check "$REPO" --version "$VERSION" --format markdown "${extra[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

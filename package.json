@@ -1,0 +1,24 @@
+{
+  "name": "release-rehearsal",
+  "version": "0.1.0",
+  "description": "Verify public release downloads and rehearse first runs in disposable containers.",
+  "license": "MIT",
+  "type": "module",
+  "repository": "github:sonnypyo/release-rehearsal",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "bin": {
+    "release-rehearsal": "cli.js"
+  },
+  "files": [
+    "cli.js",
+    "lib",
+    "examples",
+    "README.ko.md",
+    "action.yml"
+  ]
+}

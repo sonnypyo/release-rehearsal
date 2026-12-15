@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Release Rehearsal · Public installation report</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="report.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><svg width="31" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              fill="#244ae1"
+              d="M2 8 16 1 30 8 16 15ZM2 11 14.5 17.5V31L2 24ZM30 11 17.5 17.5V31L30 24Z"
+            />
+          </svg>
+          Release Rehearsal</strong
+        >
+        <a href="https://github.com/sonnypyo/release-rehearsal">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <div class="top">
+        <div>
+          <small>INSTALLATION REPORT</small>
+          <h1>sonnypyo<span>/</span>caniglass <code>v2.0.0</code></h1>
+        </div>
+        <label
+          >Report view
+          <select id="scenario">
+            <option value="real">Recorded run</option>
+            <option value="hash">Example · bad checksum</option>
+            <option value="run">Example · first run fails</option>
+          </select></label
+        >
+      </div>
+      <div class="hero">
+        <div aria-live="polite">
+          <small id="source">READING REPORT</small>
+          <h2 id="status">Loading checks…</h2>
+          <p id="detail"></p>
+        </div>
+        <svg viewBox="0 0 315 136" aria-hidden="true">
+          <defs>
+            <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+              <circle cx="5" cy="5" r="1" fill="#8198e3" />
+            </pattern>
+            <g id="box" stroke="#2646c7" stroke-linejoin="round" stroke-width="1.5">
+              <path fill="#fafcff" d="M0 -35 34 -17 0 1 -34 -17Z" />
+              <path fill="#b1c6ff" d="M0 1 34 -17V19L0 37Z" />
+              <path fill="#dee8ff" d="M0 1 -34 -17V19L0 37Z" />
+              <path fill="#4467f5" d="M-21 -24 13 -6V5L21 1V-10L-13 -28Z" />
+              <path d="M-28 9 -15 16M-28 14 -20 18" stroke-width="2.4" />
+            </g>
+          </defs>
+          <rect width="315" height="136" fill="url(#dots)" opacity=".68" />
+          <path
+            d="M0 85 57 56 152 105 252 51 315 83"
+            stroke="#3458ce"
+            stroke-width="2"
+            fill="none"
+            stroke-dasharray="5 4"
+          />
+          <use href="#box" x="57" y="53" />
+          <use href="#box" x="249" y="51" />
+          <use href="#box" x="151" y="90" />
+          <circle cx="183" cy="98" r="18" fill="var(--signal)" stroke="white" stroke-width="3" />
+          <path id="sign" d="M175 97l6 6 10-11" stroke="white" stroke-width="3" fill="none" />
+        </svg>
+      </div>
+      <section class="row" id="pipeline" aria-label="Verification stages"></section>
+      <section class="panel">
+        <div class="heading">
+          <h3>Release assets</h3>
+          <a href="report.json" download>Recorded JSON ↓</a>
+        </div>
+        <p id="hint">Expand a file to inspect its SHA-256 digest and download link.</p>
+        <div id="files"></div>
+      </section>
+      <section class="verify">
+        <div>
+          <h3>Check your download</h3>
+          <p>Compare one of these files locally in this browser. Nothing is uploaded.</p>
+        </div>
+        <label class="button">Choose file<input id="local" type="file" /></label
+        ><output id="out" aria-live="polite"></output>
+      </section>
+      <footer>
+        <a href="https://github.com/sonnypyo/release-rehearsal#readme">Run your own checks ↗</a
+        ><a href="https://sonnypyo.github.io/xr-session-lab/">XR Session Lab ↗</a>
+      </footer>
+    </main>
+  </body>
+</html>

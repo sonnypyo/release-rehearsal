@@ -1,0 +1,68 @@
+{
+  "repo": "sonnypyo/caniglass",
+  "tag": "v2.0.0",
+  "checkedAt": "2026-12-15T02:28:44.476Z",
+  "files": [
+    {
+      "name": "caniglass-2.0.0-py3-none-any.whl",
+      "bytes": 23131,
+      "sha256": "b0740bd3e3ed7f9072fc05cea1f06295d72fdc1a44f66a5e86cff9a3541baedd",
+      "source": "SHA256SUMS"
+    },
+    {
+      "name": "caniglass-2.0.0.jar",
+      "bytes": 8204,
+      "sha256": "8f3da54d9abf82b0c662a9eb231f963e25bbd5d74e6b266278ca727ba34c2a95",
+      "source": "SHA256SUMS"
+    },
+    {
+      "name": "caniglass-2.0.0.tar.gz",
+      "bytes": 21855,
+      "sha256": "805969ca99ffee1df69f21871ff4ec358471e075c4af3cf742ebf3a2141c82df",
+      "source": "SHA256SUMS"
+    },
+    {
+      "name": "caniglass-2.0.0.tgz",
+      "bytes": 32643,
+      "sha256": "93b26d3c2d969b278aa57c4456599a30b16d654b28e7914b0a71ddffcb709270",
+      "source": "SHA256SUMS"
+    },
+    {
+      "name": "caniglass-offline.zip",
+      "bytes": 2513795,
+      "sha256": "33e4552c88ea2b073c6acb28f8d698797866cd69d4485c1461d20bec4ab1161a",
+      "source": "SHA256SUMS"
+    },
+    {
+      "name": "caniglass-offline.zip.sha256",
+      "bytes": 88,
+      "sha256": "18671ba8cda67d8f691289378e46cda467254739da82b270f3a28861df2af6e3",
+      "source": "GitHub"
+    },
+    {
+      "name": "caniglass-simulator.zip",
+      "bytes": 7680,
+      "sha256": "98cec2e1034a689f48334402df62e7d7d4ddc396a25fcadb1fa2b04751f14147",
+      "source": "SHA256SUMS"
+    },
+    {
+      "name": "caniglass.mcpb",
+      "bytes": 2491318,
+      "sha256": "f23e3e163eb87b289258384f06186976088dee43f14f5e21e441b7ca0d230bf2",
+      "source": "SHA256SUMS"
+    }
+  ],
+  "runs": [
+    {
+      "runtime": "npm",
+      "asset": "caniglass-2.0.0.tgz",
+      "result": "passed"
+    },
+    {
+      "runtime": "python",
+      "asset": "caniglass-2.0.0-py3-none-any.whl",
+      "result": "passed"
+    }
+  ],
+  "ok": true
+}

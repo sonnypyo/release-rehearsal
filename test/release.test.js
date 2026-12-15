@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { createDownloader } from '../lib/download.js';
 import { check, coordinates, parseSums } from '../lib/release.js';
 
 const repo = 'example/tool';
@@ -21,6 +22,96 @@ function fake({ body = 'abc', sums = sum + '  app.tgz', assets = [], digest, man
     return Buffer.from(url.endsWith('SHA256SUMS') ? sums : body);
   };
 }
+
+async function simulateDownloads(responses, fixture = fake()) {
+  const calls = [];
+  const waits = [];
+  const get = createDownloader({
+    now: () => 100_000,
+    wait: async (ms) => waits.push(ms),
+    request: async (url, options) => {
+      calls.push({ url, headers: options.headers });
+      const failure = responses[calls.length - 1];
+      return failure ? new Response('private error details', failure) : new Response(await fixture(url));
+    },
+  });
+  const report = await check(repo, '1', null, { get, execute: assert.fail });
+  return { report, calls, waits };
+}
+
+test('retry anonymous metadata once, waiting for both GitHub limits, then verify the bytes', async () => {
+  const { report, calls, waits } = await simulateDownloads([
+    {
+      status: 403,
+      headers: { 'retry-after': '2', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '105' },
+    },
+  ]);
+  assert.equal(report.ok, true);
+  assert.equal(report.files[0].sha256, sum);
+  assert.deepEqual(waits, [5000]);
+  assert.equal(calls.length, 4);
+  assert.equal(calls[0].url, calls[1].url);
+  for (const { headers } of calls) {
+    assert.deepEqual(headers, { 'user-agent': 'release-rehearsal', 'accept-encoding': 'identity' });
+  }
+});
+
+test('ordinary failures identify the request without retrying or exposing response text', async () => {
+  for (const [status, headers] of [
+    [403, {}],
+    [403, { 'x-ratelimit-remaining': '2', 'x-ratelimit-reset': '105' }],
+    [403, { 'retry-after': 'invalid' }],
+    [404, { 'retry-after': '5' }],
+  ]) {
+    const { report, calls, waits } = await simulateDownloads([{ status, headers }]);
+    assert.equal(report.ok, false);
+    assert.equal(report.error, 'GitHub release metadata returned HTTP ' + status);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(waits, []);
+  }
+  const { report } = await simulateDownloads([null, { status: 403 }]);
+  assert.equal(report.error, 'Release asset SHA256SUMS returned HTTP 403');
+});
+
+test('a long reset window fails immediately without shortening the required delay', async () => {
+  const { report, calls, waits } = await simulateDownloads([
+    { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '221' } },
+  ]);
+  assert.match(report.error, /rate limit exceeds 120s/);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(waits, []);
+});
+
+test('one retry budget covers metadata and all assets even if another limit is hit', async () => {
+  const { report, calls, waits } = await simulateDownloads([
+    { status: 429 },
+    null,
+    null,
+    { status: 429, headers: { 'retry-after': '1' } },
+  ]);
+  assert.equal(report.ok, false);
+  assert.match(report.error, /Release asset app\.tgz returned HTTP 429 .*retry already used/);
+  assert.equal(calls.length, 4);
+  assert.deepEqual(waits, [60_000]);
+});
+
+test('a retried asset must still match the published size and checksum', async () => {
+  for (const [body, error] of [
+    ['abcd', /exceeds declared size/],
+    ['ab', /Truncated download/],
+    ['bad', /SHA-256 mismatch for app\.tgz/],
+  ]) {
+    const { report, waits } = await simulateDownloads(
+      [null, null, { status: 403, headers: { 'retry-after': '3' } }],
+      fake({ body }),
+    );
+    assert.deepEqual(waits, [3000]);
+    assert.equal(report.ok, false);
+    assert.match(report.error, error);
+    assert.deepEqual(report.files, []);
+  }
+});
+
 test('default check never invokes a command', async () => {
   const report = await check(repo, '1', undefined, { get: fake(), execute: assert.fail });
   assert.equal(report.ok, true);

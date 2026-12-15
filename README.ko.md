@@ -14,6 +14,8 @@ node cli.js check sonnypyo/caniglass --version 2.0.0
 
 결과를 가공할 때는 `--format json`, GitHub에는 `--format markdown`을 사용합니다. 종료 코드 0은 성공, 1은 검사 실패, 2는 입력 또는 설정 오류입니다.
 
+`main`에서는 HTTP 오류가 발생한 단계와 파일명을 표시합니다. HTTP 429 또는 요청 제한이 명시된 403일 때 검사 전체에서 한 번만 재시도합니다. GitHub가 안내한 대기 시간이 120초를 넘거나 일반적인 접근 거부가 발생하면 즉시 실패로 처리합니다.
+
 체크섬 목록 파일도 원본 바이트로 대조합니다. GitHub에 등록된 목록 해시와 다르면 패키지를 받기 전에 멈춥니다. 목록 해시가 없는 과거 릴리스는 JSON에서 `manifest.verified`가 false로 표시됩니다.
 
 ## 설치 후 실행 확인

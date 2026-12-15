@@ -60,6 +60,7 @@ For install checks, check out your own reviewed plan with persisted credentials 
 ## Trust boundary and limits
 
 - Only public GitHub releases with tags like `v2.0.0`. The checker accepts 1–100 simple ASCII asset names, at most 128 MiB per file and 512 MiB total. GitHub's anonymous request limits apply.
+- On `main`, HTTP errors identify the metadata request or asset. A check retries at most once for HTTP 429 or HTTP 403 with a numeric `Retry-After` or exhausted quota. It honors GitHub's delay and reset time, waiting up to 120 seconds. Longer waits fail immediately. A plain 403 is never retried.
 - Assets need a GNU-style `SHA256SUMS` line or GitHub SHA-256 digest. When both exist, both must match. These checks detect inconsistent bytes. Authenticity requires an independent trust source.
 - The manifest itself is hashed before parsing. If GitHub supplies its digest, a mismatch stops the run before package downloads. Older releases with no manifest digest show `manifest.verified: false` in JSON. The separate `files` list counts only the other assets.
 - Only pass a plan you wrote or audited. Containers use pinned images, non-root users, a read-only system, resource limits and a disposable volume. The installer sees one read-only package. npm may fetch dependencies from the public registry with lifecycle scripts disabled. Transitive dependencies may change. Python uses no index and installs no dependencies.

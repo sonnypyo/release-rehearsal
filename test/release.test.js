@@ -41,6 +41,60 @@ test('verify SHA256SUMS as published, including line endings, without counting i
   assert.deepEqual(report.manifest, { name: 'SHA256SUMS', sha256: digest, verified: true });
   assert.equal(report.files.length, 1);
 });
+test('parse plain and singly prefixed SHA256SUMS filenames with either marker', () => {
+  for (const name of ['app.tgz', './app.tgz']) {
+    for (const marker of [' ', '*']) {
+      const sums = parseSums(sum.toUpperCase() + ' ' + marker + name + '\r\n');
+      assert.deepEqual([...sums], [['app.tgz', sum]]);
+    }
+  }
+});
+test('reject duplicate SHA256SUMS filenames after removing one prefix', () => {
+  for (const names of [
+    ['app.tgz', './app.tgz'],
+    ['./app.tgz', 'app.tgz'],
+    ['./app.tgz', './app.tgz'],
+  ]) {
+    assert.throws(
+      () => parseSums(names.map((name) => sum + '  ' + name).join('\n')),
+      /Malformed or duplicate SHA256SUMS entry/,
+    );
+  }
+});
+test('reject paths, repeated prefixes and empty SHA256SUMS filenames', () => {
+  for (const name of [
+    'dir/app.tgz',
+    './dir/app.tgz',
+    '././app.tgz',
+    '../app.tgz',
+    './../app.tgz',
+    '',
+    './',
+  ]) {
+    assert.throws(() => parseSums(sum + '  ' + name), /Malformed or duplicate SHA256SUMS entry/);
+  }
+});
+test('verify a prefixed manifest using its original bytes and flat download names', async () => {
+  const sums = sum + ' *./app.tgz\r\n';
+  const digest = createHash('sha256').update(sums).digest('hex');
+  const get = fake({ sums, manifestDigest: 'sha256:' + digest });
+  const calls = [];
+  const report = await check(repo, '1', null, {
+    get: async (url) => {
+      calls.push(url);
+      return get(url);
+    },
+    execute: assert.fail,
+  });
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.manifest, { name: 'SHA256SUMS', sha256: digest, verified: true });
+  assert.deepEqual(report.files, [{ name: 'app.tgz', bytes: 3, sha256: sum, source: 'SHA256SUMS' }]);
+  assert.deepEqual(calls, [
+    'https://api.github.com/repos/example/tool/releases/tags/v1',
+    'https://github.com/example/tool/releases/download/v1/SHA256SUMS',
+    'https://github.com/example/tool/releases/download/v1/app.tgz',
+  ]);
+});
 test('a legacy release with no API digest is distinguished from a verified manifest', async () => {
   const r = await check(repo, '1', null, { get: fake({ manifestDigest: null }) });
   assert.equal(r.ok, true);

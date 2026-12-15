@@ -69,9 +69,13 @@ function render(report) {
 
 async function compare(report, file) {
   if (!file) return '';
-  const match = report.files.find((f) => f.name === file.name);
+  const match =
+    report.manifest.name === file.name
+      ? report.manifest
+      : report.files.find((f) => f.name === file.name);
   if (!match) return 'No asset with that filename in this release.';
-  if (match.bytes !== file.size) return 'Size mismatch. Do not install this file.';
+  if (match === report.manifest ? file.size > 65536 : match.bytes !== file.size)
+    return 'Size mismatch. Do not install this file.';
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
   const hex = [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, '0')).join('');
   return hex === match.sha256
@@ -86,6 +90,7 @@ try {
     report.repo !== 'sonnypyo/caniglass' ||
     report.tag !== 'v2.0.0' ||
     !report.files.length ||
+    !report.manifest?.verified ||
     !['npm', 'python'].every((runtime) =>
       report.runs.some((run) => run.runtime === runtime && run.result === 'passed'),
     )
@@ -93,11 +98,17 @@ try {
     throw Error('Expected the successful reference run');
   }
   render(report);
+  $('hint').textContent =
+    'SHA256SUMS matched GitHub’s digest. Expand a file to inspect its hash and download link.';
   $('scenario').onchange = () => render(report);
+  let selection = 0;
   $('local').onchange = async (event) => {
-    $('out').textContent = await compare(report, event.target.files[0]).catch(
+    const current = ++selection;
+    $('out').textContent = 'Checking…';
+    const message = await compare(report, event.target.files[0]).catch(
       () => 'File check unavailable. Use HTTPS or localhost.',
     );
+    if (current === selection) $('out').textContent = message;
   };
 } catch {
   $('status').textContent = 'Report unavailable';

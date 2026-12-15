@@ -10,10 +10,10 @@ const sum = createHash('sha256').update('abc').digest('hex');
 const probe = { runtime: 'npm', asset: 'app.tgz', sha256: sum, argv: ['node', 'index.js'] };
 const plan = { repo, tag: 'v1', probes: [probe] };
 
-function fake({ body = 'abc', sums = sum + '  app.tgz', assets = [], digest } = {}) {
+function fake({ body = 'abc', sums = sum + '  app.tgz', assets = [], digest, manifestDigest } = {}) {
   return async (url) => {
     const files = [{ name: 'app.tgz', size: 3, digest }, ...assets];
-    if (sums) files.push({ name: 'SHA256SUMS', size: sums.length });
+    if (sums) files.push({ name: 'SHA256SUMS', size: sums.length, digest: manifestDigest });
     if (url === 'https://api.github.com/repos/example/tool/releases/tags/v1') {
       return Buffer.from(JSON.stringify({ tag_name: 'v1', assets: files }));
     }
@@ -30,6 +30,36 @@ test('default check never invokes a command', async () => {
 test('accept GitHub digest when a manifest is absent', async () => {
   const report = await check(repo, 'v1', null, { get: fake({ sums: '', digest: 'sha256:' + sum }) });
   assert.equal(report.files[0].source, 'GitHub');
+});
+test('verify SHA256SUMS as published, including line endings, without counting it as a package', async () => {
+  const sums = sum + ' *app.tgz\r\n';
+  const digest = createHash('sha256').update(sums).digest('hex');
+  const report = await check(repo, '1', null, {
+    get: fake({ sums, manifestDigest: 'sha256:' + digest }),
+  });
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.manifest, { name: 'SHA256SUMS', sha256: digest, verified: true });
+  assert.equal(report.files.length, 1);
+});
+test('a legacy release with no API digest is distinguished from a verified manifest', async () => {
+  const r = await check(repo, '1', null, { get: fake({ manifestDigest: null }) });
+  assert.equal(r.ok, true);
+  assert.equal(r.manifest.verified, false);
+});
+test('reject a conflicting manifest before parsing it or downloading any payload', async () => {
+  const get = fake({ sums: 'not a checksum', manifestDigest: 'sha256:' + '0'.repeat(64) });
+  const calls = [];
+  const report = await check(repo, '1', plan, {
+    get: async (url) => {
+      calls.push(url);
+      return get(url);
+    },
+    execute: assert.fail,
+  });
+  assert.equal(report.ok, false);
+  assert.match(report.error, /mismatch for SHA256SUMS/);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(report.files, []);
 });
 test('stage only pinned data and clean it up', async () => {
   let dir;
@@ -48,6 +78,9 @@ for (const [reason, options, match] of [
   ['truncation', { body: 'ab' }, /Truncated/],
   ['no digest', { sums: '' }, /Missing SHA/],
   ['conflicting sources', { digest: 'sha256:' + '0'.repeat(64) }, /mismatch/],
+  ['conflicting manifest', { manifestDigest: 'sha256:' + '0'.repeat(64) }, /mismatch for SHA256SUMS/],
+  ['malformed manifest digest', { manifestDigest: 'sha256:broken' }, /Invalid.*SHA256SUMS/],
+  ['malformed asset digest', { digest: 'broken' }, /Invalid.*app.tgz/],
   ['partial release', { sums: sum + '  missing.jar' }, /Missing release/],
   ['path traversal', { assets: [{ name: '../file', size: 3 }] }, /Unsupported/],
   ['case collision', { assets: [{ name: 'APP.tgz', size: 3 }] }, /duplicate/],

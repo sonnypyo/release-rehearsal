@@ -7,12 +7,14 @@
 Node.js 22 이상에서 실행합니다. 기본 검사는 패키지 코드를 실행하지 않습니다.
 
 ```sh
-git clone --depth 1 --branch v0.1.0 https://github.com/sonnypyo/release-rehearsal.git
+git clone --depth 1 --branch v0.1.1 https://github.com/sonnypyo/release-rehearsal.git
 cd release-rehearsal
 node cli.js check sonnypyo/caniglass --version 2.0.0
 ```
 
 결과를 가공할 때는 `--format json`, GitHub에는 `--format markdown`을 사용합니다. 종료 코드 0은 성공, 1은 검사 실패, 2는 입력 또는 설정 오류입니다.
+
+체크섬 목록 파일도 원본 바이트로 대조합니다. GitHub에 등록된 목록 해시와 다르면 패키지를 받기 전에 멈춥니다. 목록 해시가 없는 과거 릴리스는 JSON에서 `manifest.verified`가 false로 표시됩니다.
 
 ## 설치 후 실행 확인
 

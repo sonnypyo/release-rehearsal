@@ -33,6 +33,10 @@ try {
     if (values.format === 'json') console.log(JSON.stringify(report, null, 2));
     else {
       console.log(`${md ? '## ' : ''}${report.ok ? 'PASS' : 'FAIL'} ${report.repo} ${report.tag}\n`);
+      if (report.manifest) {
+        const status = report.manifest.verified ? 'matched GitHub digest' : 'no published digest';
+        console.log(`- SHA256SUMS (${status}) SHA-256 ${report.manifest.sha256}`);
+      }
       for (const f of report.files) console.log(`- ${f.name} (${f.bytes} bytes) SHA-256 ${f.sha256}`);
       for (const r of report.runs) console.log(`- ${r.runtime} install and offline first run passed`);
       if (!plan) console.log('\nDownload checks only. Package code was not run.');

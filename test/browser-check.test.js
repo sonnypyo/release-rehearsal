@@ -40,6 +40,20 @@ test('latest, tag, copied link and shorthand resolve to one public release', asy
   }
 });
 
+test('copied release links round-trip tags with build metadata without double encoding', async () => {
+  const build = { repo: 'k3s-io/k3s', tag: 'v1.37.3+k3s1' };
+  const link = 'https://github.com/k3s-io/k3s/releases/tag/v1.37.3%2Bk3s1';
+  assert.equal(releaseURL(build), link);
+  assert.deepEqual(parseRelease(link), build);
+  assert.deepEqual(parseRelease(link.replace('%2B', '%2b')), build);
+  assert.deepEqual(parseRelease(build.repo + '@' + build.tag), build);
+  const result = await lookup(link, undefined, async (url) => {
+    assert.equal(url, 'https://api.github.com/repos/k3s-io/k3s/releases/tags/v1.37.3%2Bk3s1');
+    return Response.json({ ...metadata, tag_name: build.tag });
+  });
+  assert.equal(result.tag, build.tag);
+});
+
 test('invalid origins, traversal, secrets in URLs and shell syntax fail before any network request', async () => {
   let calls = 0;
   for (const input of [
@@ -53,6 +67,11 @@ test('invalid origins, traversal, secrets in URLs and shell syntax fail before a
     'a/b@v1${x}',
     'a/b@v1\nnext',
     'a/b/releases/tag/v1%2F2',
+    'a/b/releases/tag/v1%2b%2f2',
+    'a/b/releases/tag/v1%252B2',
+    'a/b/releases/tag/v1%00',
+    'a/b/releases/tag/v1%2',
+    'a/b@v1%2B2',
     'a/b/releases/tag/v1/test',
   ]) {
     await assert.rejects(

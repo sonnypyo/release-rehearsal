@@ -12,7 +12,8 @@ export function parseRelease(input) {
       input.trim(),
     );
   if (!match || /^\.{1,2}$/.test(match[2])) throw Error(invalid);
-  const tag = match[3] ?? match[4];
+  // GitHub encodes '+' in release links. Keep all other escapes and shorthand strict.
+  const tag = match[3]?.replace(/%2b/gi, '+') ?? match[4];
   if (tag && !safeTag.test(tag)) throw Error(invalid);
   return { repo: match[1] + '/' + match[2], tag };
 }

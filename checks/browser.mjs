@@ -66,6 +66,14 @@ async function exercise(browser) {
       url === 'https://api.github.com/repos/sample/tool/releases/tags/v1.0.0'
     )
       return route.fulfill({ json: metadata, headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (
+      req.method() === 'GET' &&
+      url === 'https://api.github.com/repos/sample/tool/releases/tags/v1.0.0%2Bbuild'
+    )
+      return route.fulfill({
+        json: { ...metadata, tag_name: 'v1.0.0+build' },
+        headers: { 'Access-Control-Allow-Origin': '*' },
+      });
     unexpected.push(url);
     return route.abort();
   });
@@ -219,6 +227,12 @@ async function exercise(browser) {
   await has('status', '2 of 3');
   await choose([[file.name, 'abc']]);
   await has('out', '1 file matched');
+  const buildLink = 'https://github.com/sample/tool/releases/tag/v1.0.0%2Bbuild';
+  await el('repo').fill(buildLink);
+  await el('inspect').click();
+  await has('tag', 'v1.0.0+build');
+  assert.equal(await el('target').getAttribute('href'), buildLink);
+  assert.equal(page.url(), origin + '#release=sample/tool@v1.0.0+build');
   assert.deepEqual(unexpected, []);
   assert.deepEqual(errors, []);
   console.log('Verified cancellation, retry, 128 MiB + 1 byte and switching releases');

@@ -1,14 +1,22 @@
 # Release Rehearsal
 
-Test the installation path that a visitor to your public GitHub release actually takes. Download every asset anonymously, verify the bytes, then optionally install a Node tarball or Python wheel and check its first result.
+**Did you get the right file from a GitHub release?** Paste a public release URL, choose a file on your device and compare its SHA-256 with GitHub’s digest. Your file stays in your browser.
 
-[Interactive report](https://sonnypyo.github.io/release-rehearsal/) · [한국어](README.ko.md) · [Download](https://github.com/sonnypyo/release-rehearsal/releases/tag/v0.1.2) · [Contribute](CONTRIBUTING.md)
+[**Check a release**](https://sonnypyo.github.io/release-rehearsal/) · [Try v0.1.2](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2) · [한국어](README.ko.md) · [Download](https://github.com/sonnypyo/release-rehearsal/releases/tag/v0.1.2) · [Contribute](CONTRIBUTING.md)
 
-[![Recorded Can I Glass installation report](https://raw.githubusercontent.com/sonnypyo/release-rehearsal/v0.1.2/docs/preview.png)](https://sonnypyo.github.io/release-rehearsal/)
+[![Release Rehearsal showing two published digests and the local file picker](https://raw.githubusercontent.com/sonnypyo/release-rehearsal/main/docs/checker.png)](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2)
+
+## Try it with a real download
+
+1. [Download the v0.1.2 archive](https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.2/release-rehearsal-0.1.2.tgz). Leave it compressed.
+2. [Open its release](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2) and click **Choose file**. The name, size and SHA-256 must match.
+3. Try your own public `owner/repo` for the latest release or paste a GitHub release URL. **Copy Markdown** gives you a link for your README. It opens that tag and never includes your file or your local result.
+
+The browser requests public metadata from GitHub. Only submit public repository names and tags. It lists up to 100 uploaded assets and compares one file up to 128 MiB when GitHub provides a SHA-256 digest. A match establishes byte equality with the published digest. It cannot establish whether the publisher is trustworthy. If the API is unavailable, **Recorded example** opens the saved caniglass report.
 
 ## Check a release
 
-Use Node.js 22 or newer. The CLI has no runtime dependencies and uses no GitHub token.
+The CLI downloads all assets anonymously, checks their bytes and can optionally test npm and Python installations. Use Node.js 22 or newer. The CLI has no runtime dependencies and uses no GitHub token.
 
 ```sh
 git clone --depth 1 --branch v0.1.2 https://github.com/sonnypyo/release-rehearsal.git

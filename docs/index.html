@@ -3,7 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Release Rehearsal · Public installation report</title>
+    <title>Release Rehearsal · Check a GitHub release</title>
+    <meta
+      name="description"
+      content="See published SHA-256 digests for GitHub releases, verify a local file in your browser and copy a release check for CI."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; object-src 'none'; form-action 'none'"
+    />
+    <meta property="og:title" content="Release Rehearsal · Check a GitHub release" />
+    <meta
+      property="og:description"
+      content="Compare a download with GitHub’s SHA-256 in your browser. Your file stays on your device."
+    />
+    <meta property="og:image" content="https://sonnypyo.github.io/release-rehearsal/checker.png" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="report.js"></script>
   </head>
@@ -19,29 +34,49 @@
           </svg>
           Release Rehearsal</strong
         >
-        <a href="https://github.com/sonnypyo/release-rehearsal">GitHub ↗</a>
+        <a class="github" href="https://github.com/sonnypyo/release-rehearsal"
+          ><svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m12 2 3.1 6.4L22 9.5l-5 4.9 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-4.9 6.9-1.1Z" /></svg
+          >Star on GitHub</a
+        >
       </nav>
     </header>
     <main>
-      <div class="top">
+      <section class="hero" aria-labelledby="title">
         <div>
-          <small>INSTALLATION REPORT</small>
-          <h1>sonnypyo<span>/</span>caniglass <code>v2.0.0</code></h1>
-        </div>
-        <label
-          >Report view
-          <select id="scenario">
-            <option value="real">Recorded run</option>
-            <option value="hash">Example · bad checksum</option>
-            <option value="run">Example · first run fails</option>
-          </select></label
-        >
-      </div>
-      <div class="hero">
-        <div aria-live="polite">
-          <small id="source">READING REPORT</small>
-          <h2 id="status">Loading checks…</h2>
-          <p id="detail"></p>
+          <small>PUBLIC RELEASE CHECKER</small>
+          <h1 id="title">Check a GitHub release</h1>
+          <p>See published checksums and compare a download on your device.</p>
+          <form id="lookup">
+            <label class="sr" for="repo">Public repository or GitHub release URL</label>
+            <input
+              id="repo"
+              type="text"
+              placeholder="owner/repo or GitHub release URL"
+              maxlength="350"
+              autocomplete="off"
+              spellcheck="false"
+              autocapitalize="none"
+              required
+            />
+            <button class="primary" id="inspect">
+              Inspect release <span aria-hidden="true">→</span>
+            </button>
+          </form>
+          <div class="examples">
+            <button id="try" type="button">Try a live release</button>
+            <span aria-hidden="true">·</span>
+            <button id="demo" type="button">Recorded example</button>
+          </div>
         </div>
         <svg viewBox="0 0 315 136" aria-hidden="true">
           <defs>
@@ -68,29 +103,76 @@
           <use href="#box" x="249" y="51" />
           <use href="#box" x="151" y="90" />
           <circle cx="183" cy="98" r="18" fill="var(--signal)" stroke="white" stroke-width="3" />
-          <path id="sign" d="M175 97l6 6 10-11" stroke="white" stroke-width="3" fill="none" />
+          <path d="M175 97l6 6 10-11" stroke="white" stroke-width="3" fill="none" />
         </svg>
-      </div>
-      <section class="row" id="pipeline" aria-label="Verification stages"></section>
-      <section class="panel">
-        <div class="heading">
-          <h3>Release assets</h3>
-          <a href="report.json" download>Recorded JSON ↓</a>
-        </div>
-        <p id="hint">Expand a file to inspect its SHA-256 digest and download link.</p>
-        <div id="files"></div>
       </section>
-      <section class="verify">
-        <div>
-          <h3>Check your download</h3>
-          <p>Compare one of these files locally in this browser. Nothing is uploaded.</p>
+      <p id="notice" role="status" aria-live="polite">Loading the recorded example…</p>
+      <noscript>Enable JavaScript to check releases in this browser.</noscript>
+      <article id="results" hidden>
+        <div class="top">
+          <div>
+            <small id="source"></small>
+            <h2><a id="target" href="#"></a> <code id="tag"></code></h2>
+          </div>
+          <label id="switch"
+            >Report view
+            <select id="scenario">
+              <option value="real">Recorded run</option>
+              <option value="hash">Example · bad checksum</option>
+              <option value="run">Example · first run fails</option>
+            </select>
+          </label>
+          <div id="sharing" hidden>
+            <button id="share" type="button" class="secondary">Copy link</button>
+            <button id="markdown" type="button" class="secondary">Copy Markdown</button>
+          </div>
         </div>
-        <label class="button">Choose file<input id="local" type="file" /></label
-        ><output id="out" aria-live="polite"></output>
-      </section>
+        <div class="summary">
+          <strong id="status"></strong>
+          <span id="detail"></span>
+        </div>
+        <section class="row" id="pipeline" aria-label="Recorded verification stages"></section>
+        <section class="verify" id="compare">
+          <div>
+            <h3>Check your download</h3>
+            <p>Choose a matching filename, up to 128 MiB. Your file stays on this device.</p>
+          </div>
+          <label class="button">Choose file<input id="local" type="file" /></label>
+          <output id="out" aria-live="polite"></output>
+        </section>
+        <section class="panel">
+          <div class="heading">
+            <h3>Release assets <span id="count"></span></h3>
+            <a id="json" href="report.json" download>Recorded JSON ↓</a>
+          </div>
+          <p id="hint"></p>
+          <div id="files"></div>
+        </section>
+        <section class="panel" id="automation">
+          <div class="heading">
+            <h3>Run your own check</h3>
+            <a href="https://github.com/sonnypyo/release-rehearsal#test-the-first-run"
+              >Installation tests ↗</a
+            >
+          </div>
+          <p id="reason"></p>
+          <div id="snippets">
+            <div class="controls">
+              <button class="choice" id="cli" aria-pressed="true">CLI</button>
+              <button class="choice" id="workflow" aria-pressed="false">GitHub Actions</button>
+              <button class="secondary" id="copy">Copy command</button>
+            </div>
+            <pre id="command" tabindex="0"></pre>
+            <p id="instructions"></p>
+          </div>
+        </section>
+      </article>
+      <div id="clipboard" role="status"></div>
       <footer>
-        <a href="https://github.com/sonnypyo/release-rehearsal#readme">Run your own checks ↗</a
-        ><a href="https://sonnypyo.github.io/xr-session-lab/">XR Session Lab ↗</a>
+        <a href="https://github.com/sonnypyo/release-rehearsal/issues/new/choose"
+          >Report a problem ↗</a
+        >
+        <a href="https://github.com/sonnypyo">More by sonnypyo ↗</a>
       </footer>
     </main>
   </body>

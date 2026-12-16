@@ -1,18 +1,25 @@
 # Release Rehearsal
 
-**Did you get the right file from a GitHub release?** Paste a public release URL, choose a file on your device and compare its SHA-256 with GitHub’s digest. Your file stays in your browser.
+**Did you get the right file from a GitHub release?** Paste a public release URL and drop up to 100 files, each up to 2 GiB. Compare their SHA-256 digests in your browser. Your files stay on your device.
 
 [**Check a release**](https://sonnypyo.github.io/release-rehearsal/) · [Try v0.1.2](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2) · [한국어](README.ko.md) · [Download](https://github.com/sonnypyo/release-rehearsal/releases/tag/v0.1.2) · [Contribute](CONTRIBUTING.md)
 
-[![Release Rehearsal showing two published digests and the local file picker](https://raw.githubusercontent.com/sonnypyo/release-rehearsal/main/docs/checker.png)](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2)
+[![Release Rehearsal matching both the v0.1.2 archive and SHA256SUMS on the device](https://raw.githubusercontent.com/sonnypyo/release-rehearsal/main/docs/checker.png)](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2)
 
 ## Try it with a real download
 
-1. [Download the v0.1.2 archive](https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.2/release-rehearsal-0.1.2.tgz). Leave it compressed.
-2. [Open its release](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2) and click **Choose file**. The name, size and SHA-256 must match.
+1. [Download the v0.1.2 archive](https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.2/release-rehearsal-0.1.2.tgz). Leave it compressed. You can also download [SHA256SUMS](https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.2/SHA256SUMS) to check both files together.
+2. [Open its release](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2) and drop the files or click **Choose files**. Keep the original filenames. Each file is checked separately against its published size and SHA-256.
 3. Try your own public `owner/repo` for the latest release or paste a GitHub release URL. **Copy Markdown** gives you a link for your README. It opens that tag and never includes your file or your local result.
 
-The browser requests public metadata from GitHub. Only submit public repository names and tags. It lists up to 100 uploaded assets and compares one file up to 128 MiB when GitHub provides a SHA-256 digest. A match establishes byte equality with the published digest. It cannot establish whether the publisher is trustworthy. If the API is unavailable, **Recorded example** opens the saved caniglass report.
+### Local verification
+
+The browser requests public metadata from GitHub. Only submit public repository names and tags. If the API is unavailable, **Recorded example** opens the saved caniglass report.
+
+- The page lists up to 100 uploaded assets. A local check needs a published SHA-256. A match confirms the bytes agree with the digest. It cannot establish the publisher’s identity or the safety of the program.
+- The checker reads one file at a time in 1 MiB chunks in a Web Worker. Progress is per file. A missing digest, unexpected filename, read error or mismatch leaves the other files in the queue. Never install a mismatched file.
+- **Stop** preserves completed rows and marks the rest as unchecked. **Clear** removes the results. Selecting again, changing releases or reloading starts fresh. If a check stalls for 30 seconds, select the files again.
+- The page ships a local copy of the SHA-256 modules from [@noble/hashes](https://github.com/paulmillr/noble-hashes) under its [MIT license](https://github.com/sonnypyo/release-rehearsal/blob/main/docs/vendor/noble-hashes/LICENSE).
 
 ## Check a release
 
@@ -67,7 +74,7 @@ For install checks, check out your own reviewed plan with persisted credentials 
 
 ## Trust boundary and limits
 
-- Only public GitHub releases with tags like `v2.0.0`. The checker accepts 1–100 simple ASCII asset names, at most 128 MiB per file and 512 MiB total. GitHub's anonymous request limits apply.
+- The CLI and Action require public GitHub releases with tags like `v2.0.0`. They accept 1–100 simple ASCII asset names, at most 128 MiB per file and 512 MiB total. GitHub's anonymous request limits apply.
 - HTTP errors identify the metadata request or asset. A check retries at most once for HTTP 429 or HTTP 403 with a numeric `Retry-After` or exhausted quota. It honors GitHub's delay and reset time, waiting up to 120 seconds. Longer waits fail immediately. A plain 403 is never retried.
 - Assets need a GNU-style `SHA256SUMS` line or GitHub SHA-256 digest. When both exist, both must match. These checks detect inconsistent bytes. Authenticity requires an independent trust source.
 - The manifest itself is hashed before parsing. If GitHub supplies its digest, a mismatch stops the run before package downloads. Older releases with no manifest digest show `manifest.verified: false` in JSON. The separate `files` list counts only the other assets.

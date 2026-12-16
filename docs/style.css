@@ -29,7 +29,7 @@ header {
 nav,
 .top,
 .heading,
-.verify,
+#drop,
 footer,
 nav strong,
 summary {
@@ -241,8 +241,77 @@ details code {
 }
 .verify {
   margin: 18px 0;
-  flex-wrap: wrap;
+  padding: 14px;
 }
+#drop {
+  padding: 16px;
+  border: 1.5px dashed #a2b6ed;
+  background: #f7faff;
+  border-radius: 11px;
+}
+#drop.dragging {
+  background: #e3edff;
+  border-color: #2346d8;
+  outline: 3px solid #c1d2ff;
+}
+#drop svg,
+#drop .button {
+  flex: none;
+}
+#drop div {
+  flex: 1;
+}
+#drop p,
+#queue p {
+  font-size: 14px;
+}
+#file-warning:not(:empty) {
+  padding: 12px;
+  color: #962f16;
+}
+.batch {
+  padding: 16px 10px 0;
+}
+#out {
+  font-family: inherit;
+  font-size: 15px;
+  color: #23365c;
+}
+#queue {
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+#queue li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  border-top: 1px solid #e6eaf1;
+  padding: 12px 0;
+}
+#queue bdi {
+  font:
+    500 14px/1.45 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+#queue p,
+#queue progress {
+  grid-column: 1/-1;
+}
+#queue p {
+  color: var(--signal);
+}
+#queue p:empty {
+  display: none;
+}
+#queue progress {
+  height: 9px;
+  width: 100%;
+  accent-color: #2346d8;
+}
+
 .button {
   color: white;
   background: #244ae1;
@@ -259,11 +328,6 @@ details code {
   opacity: 0;
   cursor: pointer;
   width: 100%;
-}
-output:not(:empty) {
-  width: 100%;
-  font-size: 14px;
-  overflow-wrap: anywhere;
 }
 footer {
   padding: 10px 0 40px;
@@ -439,22 +503,16 @@ button,
 .examples button:hover {
   text-decoration: underline;
 }
-#notice:not(:empty),
-output:not(:empty) {
+#notice:not(:empty) {
   margin: 16px 0 0;
   padding: 12px 15px;
   background: #eef3ff;
   border-radius: 10px;
   color: #284b9e;
 }
-#notice.error,
-output.error {
+#notice.error {
   color: #962f16;
   background: #fff0e9;
-}
-output.match {
-  color: #086446;
-  background: #e8f7f1;
 }
 #lookup[aria-busy='true'] button {
   cursor: progress;
@@ -622,6 +680,25 @@ footer {
     flex-wrap: wrap;
     gap: 6px;
   }
+  #drop {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+    gap: 10px;
+  }
+  #drop svg,
+  .drag-hint {
+    display: none;
+  }
+  #queue li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #queue .badge {
+    justify-self: start;
+  }
+  .batch {
+    padding: 12px 0 0;
+  }
   .verify .button {
     width: 100%;
     text-align: center;
@@ -667,6 +744,9 @@ footer {
   #copy {
     width: 100%;
     margin: 6px 0 0;
+  }
+  #compare {
+    padding: 10px;
   }
   .top label {
     gap: 6px;

@@ -1,9 +1,10 @@
-import { canCompare, commands, compareFile, lookup, releaseURL } from './release-check.js';
+import { createFilePanel } from './file-panel.js';
+import { canCompare, commands, lookup, releaseURL } from './release-check.js';
 
 const $ = (id) => document.getElementById(id);
 let current;
 let request;
-let fileCheck = 0;
+const filePanel = createFilePanel();
 let copies = 0;
 const example = 'sonnypyo/release-rehearsal@v0.1.2';
 
@@ -80,7 +81,7 @@ function assetRow(file, report, mode) {
   if (!file.sha256)
     info.append(element('p', 'GitHub did not publish a SHA-256 digest for this file.'));
   else if (!canCompare(file))
-    info.append(element('p', 'This file exceeds the 128 MiB browser limit.'));
+    info.append(element('p', 'This file exceeds the 2 GiB browser limit.'));
   const link = element('a', 'Download original ↗');
   link.href =
     'https://github.com/' +
@@ -108,9 +109,7 @@ function showCommand(type) {
 function render(report, mode) {
   const live = mode === 'live';
   const sampleFailure = !live && mode !== 'real';
-  fileCheck++;
-  $('local').value = '';
-  $('out').textContent = '';
+
   $('switch').hidden = live;
   $('sharing').hidden = !live;
   $('json').hidden = live;
@@ -121,7 +120,7 @@ function render(report, mode) {
   $('results').className = live ? 'metadata' : sampleFailure ? 'fail' : 'pass';
   $('count').textContent = report.files.length;
   const available = report.files.filter(canCompare);
-  $('compare').hidden = sampleFailure || (!available.length && !report.manifest);
+  filePanel.show(sampleFailure || (!available.length && !report.manifest) ? null : report);
   if (live) {
     const total = report.files.length;
     const hashes = report.files.filter((f) => f.sha256).length;
@@ -130,12 +129,12 @@ function render(report, mode) {
       ? `${hashes} of ${total} files have SHA-256 digests`
       : 'No uploaded assets';
     $('detail').textContent = total
-      ? 'Files have not been downloaded, installed or run.'
+      ? 'This page never downloads or runs assets automatically.'
       : 'GitHub’s automatic source archives are excluded. Try another release.';
     $('hint').textContent = !total
       ? ''
       : !available.length
-        ? 'No comparable files. Local checks require a GitHub SHA-256 and a file up to 128 MiB.'
+        ? 'No comparable files. Local checks require a GitHub SHA-256 and a file up to 2 GiB.'
         : 'Expand a file to see the published digest. A matching digest alone cannot establish who published a file.';
   } else {
     recordedStages(report, mode);
@@ -162,7 +161,7 @@ async function load(input) {
   const signal = controller.signal;
   const timeout = setTimeout(() => controller.abort(), 15000);
   current = undefined;
-  fileCheck++;
+  filePanel.show(null);
   copies++;
   $('clipboard').replaceChildren();
   $('results').hidden = true;
@@ -250,30 +249,6 @@ $('demo').onclick = () => {
 };
 $('scenario').onchange = () => {
   if (current) render(current.report, $('scenario').value);
-};
-$('local').onchange = async (e) => {
-  const file = e.target.files[0];
-  const id = ++fileCheck;
-  const out = $('out');
-  out.className = '';
-  if (!file || !current) {
-    out.textContent = '';
-    return;
-  }
-  out.textContent = 'Checking…';
-  try {
-    const result = await compareFile(current.report, file);
-    if (id !== fileCheck) return;
-    out.textContent = result;
-    out.className = 'match';
-  } catch (error) {
-    if (id !== fileCheck) return;
-    out.textContent =
-      error instanceof TypeError
-        ? 'File check unavailable. Use HTTPS or localhost.'
-        : error.message;
-    out.className = 'error';
-  }
 };
 $('cli').onclick = () => showCommand('cli');
 $('workflow').onclick = () => showCommand('workflow');

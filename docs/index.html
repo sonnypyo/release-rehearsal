@@ -6,7 +6,7 @@
     <title>Release Rehearsal · Check a GitHub release</title>
     <meta
       name="description"
-      content="See published SHA-256 digests for GitHub releases, verify a local file in your browser and copy a release check for CI."
+      content="Compare GitHub release downloads up to 2 GiB each on your device. Check SHA-256 digests and copy a workflow for CI."
     />
     <meta name="referrer" content="no-referrer" />
     <meta
@@ -16,7 +16,7 @@
     <meta property="og:title" content="Release Rehearsal · Check a GitHub release" />
     <meta
       property="og:description"
-      content="Compare a download with GitHub’s SHA-256 in your browser. Your file stays on your device."
+      content="Check multiple downloads against GitHub’s SHA-256. Files stay on your device."
     />
     <meta property="og:image" content="https://sonnypyo.github.io/release-rehearsal/checker.png" />
     <link rel="stylesheet" href="style.css" />
@@ -55,7 +55,7 @@
         <div>
           <small>PUBLIC RELEASE CHECKER</small>
           <h1 id="title">Check a GitHub release</h1>
-          <p>See published checksums and compare a download on your device.</p>
+          <p>Compare downloads with published checksums. Your files stay on this device.</p>
           <form id="lookup">
             <label class="sr" for="repo">Public repository or GitHub release URL</label>
             <input
@@ -132,13 +132,35 @@
           <span id="detail"></span>
         </div>
         <section class="row" id="pipeline" aria-label="Recorded verification stages"></section>
-        <section class="verify" id="compare">
-          <div>
-            <h3>Check your download</h3>
-            <p>Choose a matching filename, up to 128 MiB. Your file stays on this device.</p>
+        <section class="verify" id="compare" aria-labelledby="check-title">
+          <div id="drop">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="11" fill="#e3ebff" />
+              <g stroke="#244acb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 10h-6v20h16V17l-7-7h-3M21 10v7h7" />
+                <path d="m16 23 3 3 5-6" />
+              </g>
+            </svg>
+            <div>
+              <h3 id="check-title">Check your downloads</h3>
+              <p id="file-hint">
+                <span class="drag-hint">Drop files here. </span>Keep original names. Up to 100 files
+                · 2 GiB each
+              </p>
+            </div>
+            <label class="button"
+              >Choose files<input id="local" type="file" multiple aria-describedby="file-hint"
+            /></label>
           </div>
-          <label class="button">Choose file<input id="local" type="file" /></label>
-          <output id="out" aria-live="polite"></output>
+          <p id="file-warning" role="alert"></p>
+          <div class="batch" id="batch" hidden>
+            <div class="heading">
+              <output id="out" aria-live="polite"></output>
+              <button id="stop" type="button" class="secondary">Stop</button>
+              <button id="clear" type="button" class="secondary">Clear</button>
+            </div>
+            <ol id="queue" aria-label="Local file checks"></ol>
+          </div>
         </section>
         <section class="panel">
           <div class="heading">

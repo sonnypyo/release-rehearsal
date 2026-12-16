@@ -1,4 +1,6 @@
-const maxFile = 128 * 1024 * 1024;
+const cliFileLimit = 128 * 1024 * 1024;
+export const localFileLimit = 2 * 1024 ** 3;
+export const fileCountLimit = 100;
 const cliTag = /^v[0-9][\w.+-]*$/;
 const safeTag = /^[A-Za-z0-9][\w.+-]{0,127}$/;
 const invalid = 'Enter owner/repo or a public GitHub release URL with a simple tag.';
@@ -32,7 +34,7 @@ export function toReport(request, data) {
   ) {
     throw Error('GitHub did not return the requested public release with a supported tag.');
   }
-  if (data.assets.length > 100)
+  if (data.assets.length > fileCountLimit)
     throw Error('More than 100 files. Open the release on GitHub to inspect it.');
   const names = new Set();
   const files = data.assets.map(({ name, size, digest, state }) => {
@@ -88,23 +90,7 @@ export async function lookup(input, signal, request = fetch) {
 }
 
 export function canCompare(asset) {
-  return !!asset.sha256 && asset.bytes <= maxFile;
-}
-
-export async function compareFile(report, file) {
-  const manifest = report.manifest;
-  const match =
-    manifest?.name === file.name ? manifest : report.files.find((f) => f.name === file.name);
-  if (!match) throw Error('No asset with that filename. Choose a file listed for this release.');
-  if (!match.sha256) throw Error('GitHub has no SHA-256 for this file. No comparison was made.');
-  if (match === manifest ? file.size > 65536 : file.size !== match.bytes)
-    throw Error('Size mismatch. Do not install this file.');
-  if (file.size > maxFile)
-    throw Error('The browser limit is 128 MiB. Check the digest with a local utility.');
-  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-  if (hex !== match.sha256) throw Error('SHA-256 mismatch. Do not install this file.');
-  return `SHA-256 matches ${report.repo} ${report.tag} · ${file.name}`;
+  return !!asset.sha256 && asset.bytes <= localFileLimit;
 }
 
 export function commands({ repo, tag, files }) {
@@ -118,11 +104,11 @@ export function commands({ repo, tag, files }) {
       (f) =>
         !/^\w[\w.+-]{0,199}$/.test(f.name) ||
         !f.bytes ||
-        f.bytes > maxFile ||
+        f.bytes > cliFileLimit ||
         (f.name === 'SHA256SUMS' && f.bytes > 65536),
     ) ||
     new Set(files.map((f) => f.name.toLowerCase())).size !== files.length ||
-    files.reduce((n, f) => n + f.bytes, 0) > 4 * maxFile
+    files.reduce((n, f) => n + f.bytes, 0) > 4 * cliFileLimit
   )
     return { reason: 'This release is outside the CLI’s file name, count or size limits.' };
   return {

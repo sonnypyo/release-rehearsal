@@ -4,15 +4,22 @@
 
 ## 설치 없이 확인하기
 
-1. [v0.1.2 배포 파일](https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.2/release-rehearsal-0.1.2.tgz)을 다운로드합니다. 압축은 그대로 두세요.
-2. [해당 버전 검사 화면](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2)에서 **Choose file**을 누릅니다. 파일명과 크기, SHA-256이 일치해야 통과합니다.
+1. [v0.1.2 배포 파일](https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.2/release-rehearsal-0.1.2.tgz)을 다운로드합니다. 압축은 그대로 두세요. [SHA256SUMS](https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.2/SHA256SUMS)도 함께 받으면 두 파일을 한 번에 확인할 수 있습니다.
+2. [해당 버전 검사 화면](https://sonnypyo.github.io/release-rehearsal/#release=sonnypyo/release-rehearsal@v0.1.2)에서 파일을 끌어다 놓거나 **Choose files**로 선택합니다. 파일명과 크기, SHA-256이 일치해야 통과합니다.
 3. 내 공개 프로젝트의 최신 버전은 `owner/repo`로, 특정 버전은 GitHub 릴리스 주소로 조회합니다. **Copy Markdown**으로 README에 붙일 버전별 링크를 만드세요. 이 링크에는 파일이나 개인 검사 결과가 담기지 않습니다.
 
-조회한 저장소와 태그는 GitHub 공개 API로 전달됩니다. 공개 정보만 입력하세요. 첨부 파일은 최대 100개까지 표시하며 GitHub에서 SHA-256을 제공하는 파일을 한 번에 하나씩 128 MiB까지 대조합니다. 해시가 일치해도 배포자의 신뢰성까지 보장하지는 않습니다. API 요청이 제한되면 **Recorded example**에서 caniglass의 이전 실행 결과를 볼 수 있습니다.
+### 내 기기에서 파일 대조하기
+
+저장소와 태그는 GitHub 공개 API로 전달됩니다. 공개 정보만 입력하세요. 조회가 제한되면 **Recorded example**에서 caniglass의 이전 실행 결과를 볼 수 있습니다.
+
+- 원래 이름을 유지한 파일을 최대 100개까지 선택할 수 있습니다. 파일당 한도는 2 GiB입니다. GitHub에 SHA-256이 있어야 대조할 수 있습니다. 값이 일치해도 배포자의 신원이나 프로그램의 안전성까지 보장하지는 않습니다.
+- 브라우저가 별도 작업 스레드에서 파일을 하나씩 1 MiB 단위로 읽고 진행률을 표시합니다. 이름·크기·해시 불일치, 해시 누락, 읽기 오류가 발생해도 다음 파일을 계속 검사합니다. 불일치한 파일은 설치하지 마세요.
+- **Stop**을 누르면 완료한 결과는 남고 나머지는 미검사로 표시됩니다. **Clear**로 결과를 지울 수 있습니다. 다시 선택하거나 다른 릴리스로 이동하면 기존 결과가 초기화됩니다. 30초 동안 진행되지 않으면 파일을 다시 선택하세요.
+- 브라우저에서 쓰는 [@noble/hashes](https://github.com/paulmillr/noble-hashes)의 SHA-256 모듈은 [MIT 라이선스](https://github.com/sonnypyo/release-rehearsal/blob/main/docs/vendor/noble-hashes/LICENSE)와 함께 제공합니다.
 
 ## 시작하기
 
-Node.js 22 이상에서 실행합니다. CLI는 전체 첨부 파일을 비로그인 상태로 내려받아 검증합니다. 패키지 설치와 실행은 신뢰할 수 있는 검사 설정을 명시한 경우에만 진행합니다.
+Node.js 22 이상에서 실행합니다. CLI와 GitHub Action의 다운로드 한도는 파일당 128 MiB, 전체 512 MiB입니다. CLI는 전체 첨부 파일을 비로그인 상태로 내려받아 검증합니다. 패키지 설치와 실행은 신뢰할 수 있는 검사 설정을 명시한 경우에만 진행합니다.
 
 ```sh
 git clone --depth 1 --branch v0.1.2 https://github.com/sonnypyo/release-rehearsal.git

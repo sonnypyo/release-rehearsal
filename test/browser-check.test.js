@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
   commands,
-  compareFile,
+  canCompare,
+  localFileLimit,
   lookup,
   parseRelease,
   releaseURL,
   toReport,
 } from '../docs/release-check.js';
+
+import { compareFile, chunkSize, checkBatch } from '../docs/file-hash.js';
 
 const repo = 'sample/tool';
 const target = { repo, tag: 'v1.0.0' };
@@ -118,13 +121,10 @@ test('missing hashes or oversized files cannot trigger a read or a match', async
   for (const [digest, size, error] of [
     [null, 3, /no SHA/],
     ['sha256:abc', 3, /no SHA/],
-    [asset.digest, 134217729, /128 MiB/],
+    [asset.digest, localFileLimit + 1, /2 GiB/],
   ]) {
     const data = toReport(target, { ...metadata, assets: [{ ...asset, size, digest }] });
-    await assert.rejects(
-      compareFile(data, { name: asset.name, size, arrayBuffer: assert.fail }),
-      error,
-    );
+    await assert.rejects(compareFile(data, { name: asset.name, size, slice: assert.fail }), error);
   }
 });
 
@@ -148,4 +148,97 @@ test('only pinned download checks are generated for CLI-compatible releases', ()
     assert.ok(commands({ ...report, files: [{ ...report.files[0], name }] }).reason);
   assert.throws(() => commands({ ...report, repo: 'user/name;echo' }));
   assert.deepEqual(parseRelease('user/repo@v1.2.3+dev'), { repo: 'user/repo', tag: 'v1.2.3+dev' });
+});
+
+test('the local and CLI size limits stay independent', () => {
+  for (const bytes of [128 * 1024 ** 2 + 1, localFileLimit]) {
+    const file = { ...report.files[0], bytes };
+    assert.ok(canCompare(file));
+    assert.match(commands({ ...report, files: [file] }).reason, /size limits/);
+  }
+  assert.equal(canCompare({ sha256, bytes: localFileLimit + 1 }), false);
+  assert.equal(canCompare({ bytes: 3 }), false);
+});
+
+test('incremental hashing matches node:crypto for empty and chunk-boundary files', async () => {
+  for (const size of [0, 1, 63, 64, 65, chunkSize - 1, chunkSize, chunkSize * 2 + 1]) {
+    const data = Buffer.alloc(size, 0x7a);
+    if (size) data[size - 1] = 0x21;
+    const sum = createHash('sha256').update(data).digest('hex');
+    const target = { ...report, files: [{ name: asset.name, bytes: size, sha256: sum }] };
+    const progress = [];
+    await compareFile(target, new File([data], asset.name), (percent) => progress.push(percent));
+    if (size) assert.equal(progress.at(-1), 100);
+    assert.deepEqual(
+      progress,
+      [...new Set(progress)].sort((a, b) => a - b),
+    );
+  }
+});
+
+test('128 MiB plus one byte uses bounded sequential reads and a known digest', async () => {
+  const size = 134217729;
+  const zeroes = new ArrayBuffer(chunkSize);
+  let offset = 0;
+  const mock = {
+    name: asset.name,
+    size,
+    slice(start, end) {
+      assert.equal(start, offset);
+      assert.ok(end > start && end <= size && end - start <= chunkSize);
+      return {
+        async arrayBuffer() {
+          offset = end;
+          return end - start === chunkSize ? zeroes : zeroes.slice(0, end - start);
+        },
+      };
+    },
+  };
+  const file = {
+    name: asset.name,
+    bytes: size,
+    sha256: '7ea6ce492b9f2e83db0190808df466a16da53a11f25ba786f46c26821243c687',
+  };
+  await compareFile({ ...report, files: [file] }, mock);
+  assert.equal(offset, size);
+});
+
+test('a bad, unreadable or truncated file never stops the next one or leaks raw errors', async () => {
+  const short = {
+    name: asset.name,
+    size: 3,
+    slice() {
+      return new Blob(['ab']);
+    },
+  };
+  const broken = {
+    ...short,
+    slice() {
+      throw Error('/private/path-not-for-display');
+    },
+  };
+  const ok = new File(['abc'], asset.name);
+  const events = [];
+  await checkBatch(
+    report,
+    [ok, broken, short, new File(['xyz'], asset.name), new File(['xyz'], 'unknown'), ok],
+    (e) => events.push(e),
+  );
+  const results = events.filter((e) => e.result);
+  assert.deepEqual(
+    results.map((e) => e.index),
+    [0, 1, 2, 3, 4, 5],
+  );
+  assert.deepEqual(
+    results.map((e) => e.result.status),
+    ['Matched', 'Read error', 'Read error', 'Mismatch', 'Unknown file', 'Matched'],
+  );
+  assert.doesNotMatch(JSON.stringify(events), /private|path-not-for-display/);
+  for (const files of [[], Array(101).fill(ok)])
+    await assert.rejects(checkBatch(report, files, assert.fail), RangeError);
+  const many = [];
+  await checkBatch(report, Array(100).fill(ok), (e) => {
+    if (e.result) many.push(e.result.matched);
+  });
+  assert.equal(many.filter(Boolean).length, 100);
 });

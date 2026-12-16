@@ -1,0 +1,3 @@
+# Keep upstream files byte-identical to the locked npm package on every platform.
+docs/vendor/noble-hashes/* -text linguist-vendored
+docs/vendor/noble-hashes/utils.js whitespace=-blank-at-eol

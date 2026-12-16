@@ -2,16 +2,16 @@
 
 Test the installation path that a visitor to your public GitHub release actually takes. Download every asset anonymously, verify the bytes, then optionally install a Node tarball or Python wheel and check its first result.
 
-[Interactive report](https://sonnypyo.github.io/release-rehearsal/) · [한국어](README.ko.md) · [Download](https://github.com/sonnypyo/release-rehearsal/releases/tag/v0.1.1) · [Contribute](CONTRIBUTING.md)
+[Interactive report](https://sonnypyo.github.io/release-rehearsal/) · [한국어](README.ko.md) · [Download](https://github.com/sonnypyo/release-rehearsal/releases/tag/v0.1.2) · [Contribute](CONTRIBUTING.md)
 
-[![Recorded Can I Glass installation report](https://raw.githubusercontent.com/sonnypyo/release-rehearsal/v0.1.1/docs/preview.png)](https://sonnypyo.github.io/release-rehearsal/)
+[![Recorded Can I Glass installation report](https://raw.githubusercontent.com/sonnypyo/release-rehearsal/v0.1.2/docs/preview.png)](https://sonnypyo.github.io/release-rehearsal/)
 
 ## Check a release
 
 Use Node.js 22 or newer. The CLI has no runtime dependencies and uses no GitHub token.
 
 ```sh
-git clone --depth 1 --branch v0.1.1 https://github.com/sonnypyo/release-rehearsal.git
+git clone --depth 1 --branch v0.1.2 https://github.com/sonnypyo/release-rehearsal.git
 cd release-rehearsal
 node cli.js check sonnypyo/caniglass --version 2.0.0
 ```
@@ -19,7 +19,7 @@ node cli.js check sonnypyo/caniglass --version 2.0.0
 Or install directly from the public tarball in an empty project.
 
 ```sh
-npm install --ignore-scripts https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.1/release-rehearsal-0.1.1.tgz
+npm install --ignore-scripts https://github.com/sonnypyo/release-rehearsal/releases/download/v0.1.2/release-rehearsal-0.1.2.tgz
 npx --no-install release-rehearsal check sonnypyo/caniglass --version 2.0.0 --format markdown
 ```
 
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: sonnypyo/release-rehearsal@v0.1.1
+      - uses: sonnypyo/release-rehearsal@v0.1.2
         with:
           repository: sonnypyo/caniglass
           version: '2.0.0'
@@ -60,7 +60,7 @@ For install checks, check out your own reviewed plan with persisted credentials 
 ## Trust boundary and limits
 
 - Only public GitHub releases with tags like `v2.0.0`. The checker accepts 1–100 simple ASCII asset names, at most 128 MiB per file and 512 MiB total. GitHub's anonymous request limits apply.
-- On `main`, HTTP errors identify the metadata request or asset. A check retries at most once for HTTP 429 or HTTP 403 with a numeric `Retry-After` or exhausted quota. It honors GitHub's delay and reset time, waiting up to 120 seconds. Longer waits fail immediately. A plain 403 is never retried.
+- HTTP errors identify the metadata request or asset. A check retries at most once for HTTP 429 or HTTP 403 with a numeric `Retry-After` or exhausted quota. It honors GitHub's delay and reset time, waiting up to 120 seconds. Longer waits fail immediately. A plain 403 is never retried.
 - Assets need a GNU-style `SHA256SUMS` line or GitHub SHA-256 digest. When both exist, both must match. These checks detect inconsistent bytes. Authenticity requires an independent trust source.
 - The manifest itself is hashed before parsing. If GitHub supplies its digest, a mismatch stops the run before package downloads. Older releases with no manifest digest show `manifest.verified: false` in JSON. The separate `files` list counts only the other assets.
 - Only pass a plan you wrote or audited. Containers use pinned images, non-root users, a read-only system, resource limits and a disposable volume. The installer sees one read-only package. npm may fetch dependencies from the public registry with lifecycle scripts disabled. Transitive dependencies may change. Python uses no index and installs no dependencies.

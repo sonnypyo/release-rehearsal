@@ -1,6 +1,6 @@
 {
   "name": "release-rehearsal",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Verify public release downloads and rehearse first runs in disposable containers.",
   "license": "MIT",
   "type": "module",
